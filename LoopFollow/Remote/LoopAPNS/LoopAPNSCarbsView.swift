@@ -25,10 +25,10 @@ struct LoopAPNSCarbsView: View {
     private let otpPeriod: TimeInterval = 30
     private let timeAdjustmentStepMinutes = 5
     private let maxPastHours = 12
-    private let maxFutureHours = 1
+    private let maxFutureHours = 4 // matches Loop future_carbs_4h customization
     private let minAllowedAbsorptionTime = 0.5
     private let maxAllowedAbsorptionTime = 8.0
-    private let lollipopStandardAbsorption: AbsorptionPreset = (0, 30)
+    private let lollipopStandardAbsorption: AbsorptionPreset = (2, 0) // matches Loop 2hlollipop customization
     private let tacoStandardAbsorption: AbsorptionPreset = (3, 0)
     private let pizzaStandardAbsorption: AbsorptionPreset = (5, 0)
     private var otpTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -516,7 +516,7 @@ struct LoopAPNSCarbsView: View {
         }
 
         if consumedDate > latestAcceptedDate {
-            alertMessage = "Time must be within the next \(maxFutureHours) hour"
+            alertMessage = "Time must be within the next \(maxFutureHours) hours"
             alertType = .error
             showAlert = true
             return
