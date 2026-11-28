@@ -19,7 +19,7 @@ struct LoopCarbEditSheet: View {
     @FocusState private var carbsFocused: Bool
 
     private let maxPastHours = 12
-    private let maxFutureHours = 1
+    private let maxFutureHours = 4 // matches Loop future_carbs_4h customization
     private let minAbsorptionHours = 0.5
     private let maxAbsorptionHours = 8
 
