@@ -610,10 +610,17 @@ private struct DynamicIslandCompactLeadingView: View {
             Text("⚠️")
                 .font(.system(size: 14))
         } else {
+            // Out of range: colored, a little larger and heavier, and it pops on each new reading.
+            // In range: plain white, normal size, no animation. Display only (no alerts or sounds).
+            let out = LAColors.isOutOfRange(snapshot)
             Text(LAFormat.glucose(snapshot))
-                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .font(.system(size: out ? 18 : 16, weight: out ? .heavy : .bold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .foregroundStyle(LAColors.islandNumber(for: snapshot))
+                .id(out ? "\(snapshot.updatedAt.timeIntervalSince1970)" : "in-range")
+                .transition(out ? .scale(scale: 1.35).combined(with: .opacity) : .identity)
         }
     }
 }
@@ -626,10 +633,11 @@ private struct DynamicIslandMinimalView: View {
             Text("⚠️")
                 .font(.system(size: 12))
         } else {
+            let out = LAColors.isOutOfRange(snapshot)
             Text(LAFormat.glucose(snapshot))
-                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .font(.system(size: 14, weight: out ? .heavy : .bold, design: .rounded))  // minimal view is too small to grow
                 .monospacedDigit()
-                .foregroundStyle(.white)
+                .foregroundStyle(LAColors.islandNumber(for: snapshot))  // white in range, orange high, red low; display only
         }
     }
 }
@@ -850,6 +858,24 @@ private enum LAColors {
             return Color(uiColor: UIColor.systemOrange).opacity(opacity)
         case .inRange:
             return Color(uiColor: UIColor.systemGreen).opacity(0.36)
+        }
+    }
+
+    static func isOutOfRange(_ snapshot: GlucoseSnapshot) -> Bool {
+        let t = LAAppGroupSettings.thresholdsMgdl()
+        return band(for: snapshot, low: t.low, high: t.high) != .inRange
+    }
+
+    /// Small Dynamic Island number: white in range, so any color means out of range (Chris, 2026-12-19).
+    static func islandNumber(for snapshot: GlucoseSnapshot) -> Color {
+        let t = LAAppGroupSettings.thresholdsMgdl()
+        switch band(for: snapshot, low: t.low, high: t.high) {
+        case .low:
+            return Color(uiColor: UIColor.systemRed)
+        case .high:
+            return Color(uiColor: UIColor.systemOrange)
+        case .inRange:
+            return .white
         }
     }
 
