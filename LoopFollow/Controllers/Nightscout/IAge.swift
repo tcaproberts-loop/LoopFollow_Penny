@@ -46,17 +46,8 @@ extension MainViewController {
 
         if let iageTime = formatter.date(from: lastIageString)?.timeIntervalSince1970 {
             Storage.shared.iageInsertTime.value = iageTime
-            let now = dateTimeUtils.getNowTimeIntervalUTC()
-            let secondsAgo = now - iageTime
-
-            let formatter = DateComponentsFormatter()
-            formatter.unitsStyle = .positional
-            formatter.allowedUnits = [.day, .hour]
-            formatter.zeroFormattingBehavior = [.pad]
-
-            if let formattedDuration = formatter.string(from: secondsAgo) {
-                infoManager.updateInfoData(type: .iage, value: formattedDuration, numericValue: secondsAgo / 86400)
-            }
+            let day = PenAge.day(insertTime: iageTime, at: dateTimeUtils.getNowTimeIntervalUTC())
+            infoManager.updateInfoData(type: .iage, value: PenAge.text(day: day), numericValue: Double(day))
         }
     }
 }

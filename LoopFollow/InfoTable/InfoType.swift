@@ -27,7 +27,7 @@ enum InfoType: Int, CaseIterable, Codable {
         case .carbRatio: return "CR"
         case .updated: return "Updated"
         case .tdd: return "TDD"
-        case .iage: return "IAGE"
+        case .iage: return "PAGE"
         case .dbSize: return "DB Size"
         case .smoothedBG: return "Smoothed BG"
         case .insulinActivity: return "Ins. Activity"
@@ -72,8 +72,11 @@ enum InfoType: Int, CaseIterable, Codable {
             return InfoColorConfig(direction: .above, unit: "g", range: 0 ... 500, step: 5, defaultWarning: 150, defaultUrgent: 250)
         case .sage:
             return InfoColorConfig(direction: .above, unit: "days", range: 0.5 ... 15, step: 0.5, defaultWarning: 9, defaultUrgent: 9.5)
-        case .cage, .iage:
+        case .cage:
             return InfoColorConfig(direction: .above, unit: "days", range: 0.5 ... 10, step: 0.5, defaultWarning: 2.5, defaultUrgent: 3)
+        case .iage:
+            // Backup insulin pen: yellow = pack a spare, red = last good day.
+            return InfoColorConfig(direction: .above, unit: "days", range: 1 ... 35, step: 1, defaultWarning: 26, defaultUrgent: 28)
         default:
             return nil
         }

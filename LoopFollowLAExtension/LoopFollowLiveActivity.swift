@@ -387,7 +387,7 @@ private func slotFormattedValue(option: LiveActivitySlotOption, snapshot: Glucos
     case .carbRatio: LAFormat.carbRatio(snapshot)
     case .sage: LAFormat.age(insertTime: snapshot.sageInsertTime)
     case .cage: LAFormat.age(insertTime: snapshot.cageInsertTime)
-    case .iage: LAFormat.age(insertTime: snapshot.iageInsertTime)
+    case .iage: LAFormat.penAge(insertTime: snapshot.iageInsertTime)
     case .carbsToday: LAFormat.carbsToday(snapshot)
     case .override: LAFormat.override(snapshot)
     case .profile: LAFormat.profileName(snapshot)
@@ -731,6 +731,11 @@ private enum LAFormat {
         guard insertTime > 0 else { return "—" }
         let secondsAgo = Date().timeIntervalSince1970 - insertTime
         return ageFormatter.string(from: secondsAgo) ?? "—"
+    }
+
+    static func penAge(insertTime: TimeInterval) -> String {
+        guard insertTime > 0 else { return "—" }
+        return PenAge.text(day: PenAge.day(insertTime: insertTime, at: Date().timeIntervalSince1970))
     }
 
     static func recBolus(_ s: GlucoseSnapshot) -> String {

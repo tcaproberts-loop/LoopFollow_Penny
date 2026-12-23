@@ -245,10 +245,15 @@ extension MainViewController {
         for (type, insertTime) in [
             (InfoType.sage, Storage.shared.sageInsertTime.value),
             (.cage, Storage.shared.cageInsertTime.value),
-            (.iage, Storage.shared.iageInsertTime.value),
         ] where insertTime > 0 && insertTime <= time {
             let age = time - insertTime
             set(type, Self.ageFormatter.string(from: age), age / 86400)
+        }
+
+        let penTime = Storage.shared.iageInsertTime.value
+        if penTime > 0, penTime <= time {
+            let day = PenAge.day(insertTime: penTime, at: time)
+            set(.iage, PenAge.text(day: day), Double(day))
         }
 
         return rows

@@ -3,6 +3,23 @@
 
 import Foundation
 
+// MARK: - Pen age
+
+/// PAGE: age of the backup insulin pen, counted in calendar days from the
+/// Nightscout "Insulin Change" entry logged when it left the refrigerator.
+/// That day is day 1; a pen is good through day 28. Display only, no alarms.
+enum PenAge {
+    static func day(insertTime: TimeInterval, at time: TimeInterval, calendar: Calendar = .current) -> Int {
+        let start = calendar.startOfDay(for: Date(timeIntervalSince1970: insertTime))
+        let end = calendar.startOfDay(for: Date(timeIntervalSince1970: time))
+        return (calendar.dateComponents([.day], from: start, to: end).day ?? 0) + 1
+    }
+
+    static func text(day: Int) -> String {
+        "Day \(day)"
+    }
+}
+
 // MARK: - Slot option enum
 
 /// One displayable metric that can occupy a slot in the Live Activity 2×2 grid.
@@ -62,7 +79,7 @@ enum LiveActivitySlotOption: String, CaseIterable, Codable {
         case .carbRatio: "CR"
         case .sage: "SAGE"
         case .cage: "CAGE"
-        case .iage: "IAGE"
+        case .iage: "PAGE"
         case .carbsToday: "Carbs today"
         case .override: "Override"
         case .profile: "Profile"
@@ -90,7 +107,7 @@ enum LiveActivitySlotOption: String, CaseIterable, Codable {
         case .carbRatio: "CR"
         case .sage: "SAGE"
         case .cage: "CAGE"
-        case .iage: "IAGE"
+        case .iage: "PAGE"
         case .carbsToday: "Carbs"
         case .override: "Ovrd"
         case .profile: "Prof"
