@@ -278,6 +278,8 @@ class Storage {
     var loopAPNSQrCodeURL = StorageValue<String>(key: "loopAPNSQrCodeURL", defaultValue: "")
     var loopLollipopAbsorptionMinutes = StorageValue<Int>(key: "loopLollipopAbsorptionMinutes", defaultValue: 30)
     var loopMaxFutureCarbHours = StorageValue<Int>(key: "loopMaxFutureCarbHours", defaultValue: 1)
+    /// Reminders for the second half of a slow meal that have not been sent or skipped.
+    var secondHalfPlans = StorageValue<[SecondHalfPlan]>(key: "secondHalfPlans", defaultValue: [])
 
     var bolusIncrement = SecureStorageValue<HKQuantity>(key: "bolusIncrement", defaultValue: HKQuantity(unit: .internationalUnit(), doubleValue: 0.05))
     var bolusIncrementDetected = StorageValue<Bool>(key: "bolusIncrementDetected", defaultValue: false)

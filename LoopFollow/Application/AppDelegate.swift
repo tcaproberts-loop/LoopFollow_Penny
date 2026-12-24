@@ -188,6 +188,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         RemoteCommandTracker.shared.handleNotification(userInfo: response.notification.request.content.userInfo)
 
+        if SecondHalfReminder.shared.handle(response) {
+            completionHandler()
+            return
+        }
+
         if response.actionIdentifier == "OPEN_APP_ACTION" {
             // Dismiss any presented modal/sheet so the user actually sees Home
             UIApplication.shared.topMost?.dismiss(animated: true)

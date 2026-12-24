@@ -24,6 +24,9 @@ struct LoopAPNSCarbsView: View {
     @State private var alertType: AlertType = .success
     @State private var otpTimeRemaining: Int? = nil
     @State private var showTOTPWarning = false
+    @State private var secondHalfOn = false
+    @State private var secondHalfCarbs = SecondHalfPlan.defaultCarbs
+    @State private var secondHalfMinutes = SecondHalfPlan.defaultMinutes
     /// The treatments marker from when this screen opened.
     @State private var origin = RemoteCommandOrigin.phoneScreenAppeared()
     private let otpPeriod: TimeInterval = 30
@@ -224,7 +227,11 @@ struct LoopAPNSCarbsView: View {
                                 .buttonStyle(.plain)
 
                                 Button(action: {
-                                    foodType = "🍕"
+                                    // Tapping pizza again keeps a reminder that was switched off for this meal.
+                                    if foodType != SecondHalfPlan.pizza {
+                                        secondHalfOn = true
+                                    }
+                                    foodType = SecondHalfPlan.pizza
                                     setAbsorptionTime(hours: pizzaStandardAbsorption.hours, minutes: pizzaStandardAbsorption.minutes)
                                 }) {
                                     Text("🍕")
@@ -267,6 +274,15 @@ struct LoopAPNSCarbsView: View {
                             .buttonStyle(.plain)
                         }
                     }
+
+                    SecondHalfSection(
+                        isPizza: foodType == SecondHalfPlan.pizza,
+                        firstDate: consumedDate,
+                        isOn: $secondHalfOn,
+                        carbs: $secondHalfCarbs,
+                        minutes: $secondHalfMinutes
+                    )
+
                     // TOTP Blocking Warning Section
                     if isTOTPBlocked && showTOTPWarning {
                         Section {
@@ -584,6 +600,7 @@ struct LoopAPNSCarbsView: View {
                     TOTPService.shared.markTOTPAsUsed(qrCodeURL: Storage.shared.loopAPNSQrCodeURL.value)
                     self.alertMessage = RemoteCommandMessage.sent
                     self.alertType = .success
+                    self.scheduleSecondHalf(firstCarbs: sentCarbs, firstDate: adjustedConsumedDate)
                     LogManager.shared.log(
                         category: .apns,
                         message: "Carbs sent - Amount: \(carbsAmount.doubleValue(for: .gram()))g, Absorption: \(absorptionConfirmationText)h, Time: \(adjustedConsumedDate)"
@@ -599,6 +616,17 @@ struct LoopAPNSCarbsView: View {
                 self.showAlert = true
             }
         }
+    }
+
+    /// Sets the reminder once the first half went out.
+    private func scheduleSecondHalf(firstCarbs: Double, firstDate: Date) {
+        guard foodType == SecondHalfPlan.pizza, secondHalfOn,
+              let due = SecondHalfPlan.due(firstDate: firstDate, minutes: secondHalfMinutes, now: Date())
+        else { return }
+
+        let plan = SecondHalfPlan(firstCarbs: firstCarbs, firstDate: firstDate, carbs: secondHalfCarbs, due: due)
+        alertMessage += "\n\nSecond half reminder at \(SecondHalfSection.time(due))."
+        SecondHalfReminder.shared.schedule(plan)
     }
 
     private func setAbsorptionTime(hours: Int, minutes: Int) {

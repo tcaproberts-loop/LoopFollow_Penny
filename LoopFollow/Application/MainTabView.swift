@@ -15,6 +15,8 @@ struct MainTabView: View {
     @ObservedObject private var treatmentsPosition = Storage.shared.treatmentsPosition
     @ObservedObject private var activeBanner = Observable.shared.activeBanner
 
+    @ObservedObject private var secondHalfReview = Observable.shared.secondHalfReview
+
     @State private var showOnboarding = false
 
     private var orderedItems: [TabItem] {
@@ -34,6 +36,9 @@ struct MainTabView: View {
             tabView
         }
         .animation(.easeInOut(duration: 0.25), value: activeBanner.value)
+        .sheet(item: $secondHalfReview.value) { plan in
+            SecondHalfReviewView(plan: plan)
+        }
     }
 
     private var tabView: some View {

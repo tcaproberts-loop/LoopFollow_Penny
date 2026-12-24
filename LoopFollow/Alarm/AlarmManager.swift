@@ -229,10 +229,12 @@ class AlarmManager {
         Observable.shared.currentAlarm.value = nil
         Observable.shared.currentAlarmTitleOverride.value = nil
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        SecondHalfReminder.shared.restoreNotifications()
     }
 
     func sendNotification(title: String, body: String? = nil, actionTitle: String? = nil) {
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        SecondHalfReminder.shared.restoreNotifications()
 
         let content = UNMutableNotificationContent()
         content.title = title
@@ -266,6 +268,7 @@ class AlarmManager {
             UNNotificationCategory(identifier: BackgroundAlertIdentifier.categoryIdentifier, actions: [openApp], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: "category", actions: [snooze], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: HubAppGroup.acknowledgeCategory, actions: [acknowledge], intentIdentifiers: [], options: []),
+            SecondHalfReminder.notificationCategory,
         ])
     }
 }

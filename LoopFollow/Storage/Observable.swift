@@ -67,6 +67,9 @@ class Observable {
 
     var lastSentTOTP = ObservableValue<String?>(default: nil)
 
+    /// The second-half reminder whose review screen is open.
+    var secondHalfReview = ObservableValue<SecondHalfPlan?>(default: nil)
+
     /// Greatest Nightscout `_id` in the latest treatments download; nil until one has loaded.
     var treatmentsKnownThroughID = ObservableValue<String?>(default: nil)
 
