@@ -75,7 +75,11 @@ struct SecondHalfSection: View {
             Section(header: Text("Second Half Reminders")) {
                 ForEach(waiting) { plan in
                     HStack {
-                        Text("\(Int(plan.carbs)) g 🌮 at \(Self.time(plan.due))")
+                        if let sentAt = plan.sentAt {
+                            Text("\(Int(plan.carbs)) g 🌮 sent \(Self.time(sentAt)), not in Nightscout yet")
+                        } else {
+                            Text("\(Int(plan.carbs)) g 🌮 at \(Self.time(plan.due))")
+                        }
                         Spacer()
                         if plan.due <= Date() {
                             Button("Open") {
@@ -83,7 +87,7 @@ struct SecondHalfSection: View {
                             }
                             .buttonStyle(.borderless)
                         }
-                        Button("Cancel", role: .destructive) {
+                        Button(plan.sentAt == nil ? "Cancel" : "Remove", role: .destructive) {
                             SecondHalfReminder.shared.remove(plan)
                         }
                         .buttonStyle(.borderless)

@@ -55,7 +55,23 @@ final class SecondHalfReminder {
         addNotification(later)
     }
 
-    /// Skipped, cancelled, or sent.
+    /// Sent, but Loop can still refuse it: kept until the carbs show up in Nightscout.
+    func markSent(_ plan: SecondHalfPlan, carbs: Double) {
+        clearNotification(plan)
+        guard let index = storage.value.firstIndex(where: { $0.id == plan.id }) else { return }
+        storage.value[index].carbs = carbs
+        storage.value[index].sentAt = Date()
+        storage.value[index].due = min(plan.due, Date())
+    }
+
+    /// Drops the plans whose second half is in the treatments that just loaded.
+    func treatmentsLoaded(_ entries: [(date: TimeInterval, value: Double)]) {
+        for plan in storage.value where plan.isConfirmed(in: entries) {
+            remove(plan)
+        }
+    }
+
+    /// Skipped or cancelled.
     func remove(_ plan: SecondHalfPlan) {
         clearNotification(plan)
         storage.value.removeAll { $0.id == plan.id }
@@ -96,8 +112,13 @@ final class SecondHalfReminder {
             Observable.shared.secondHalfReview.set(plan)
             return
         }
+        // Dismissing from the bottom of the stack closes every sheet above it.
+        var base = top
+        while let presenter = base.presentingViewController {
+            base = presenter
+        }
         Observable.shared.secondHalfReview.value = nil
-        top.dismiss(animated: false) {
+        base.dismiss(animated: false) {
             Observable.shared.secondHalfReview.set(plan)
         }
     }

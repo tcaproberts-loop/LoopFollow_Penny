@@ -280,6 +280,8 @@ extension MainViewController {
         processCage(entries: pumpSiteChange)
         updateLoopInsulinActivity()
         updateTrioLoopTime(treatments: uniqueEntries)
+        SecondHalfReminder.shared.treatmentsLoaded(carbData.map { (date: $0.date, value: $0.value) })
+        Observable.shared.treatmentsLoadedAt.value = Date()
     }
 
     /// Moves the last loop time up to Trio's newest pump delivery, or to its

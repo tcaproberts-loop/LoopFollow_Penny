@@ -67,6 +67,9 @@ class Observable {
 
     var lastSentTOTP = ObservableValue<String?>(default: nil)
 
+    /// When the treatments were last downloaded; nil until one has loaded.
+    var treatmentsLoadedAt = ObservableValue<Date?>(default: nil)
+
     /// The second-half reminder whose review screen is open.
     var secondHalfReview = ObservableValue<SecondHalfPlan?>(default: nil)
 

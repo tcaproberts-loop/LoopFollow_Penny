@@ -21,6 +21,9 @@ struct SecondHalfReviewView: View {
     @ObservedObject private var directionText = Observable.shared.directionText
     @ObservedObject private var minAgoText = Observable.shared.minAgoText
     @ObservedObject private var bgStale = Observable.shared.bgStale
+    @ObservedObject private var bg = Observable.shared.bg
+    @ObservedObject private var lastLoopTime = Observable.shared.alertLastLoopTime
+    @ObservedObject private var treatmentsLoadedAt = Observable.shared.treatmentsLoadedAt
     @State private var carbs: Double
     @State private var food = Food.taco
     @State private var origin = RemoteCommandOrigin.phoneScreenAppeared()
@@ -28,7 +31,11 @@ struct SecondHalfReviewView: View {
     @State private var isSent = false
     @State private var showAlert = false
     @State private var alertMessage = ""
+    @State private var showConfirm = false
+    /// A try that failed on the way out can still have reached Loop.
+    @State private var failedTry = false
     @State private var now = Date()
+    @State private var openedAt = Date()
 
     private let clock = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
 
@@ -41,6 +48,35 @@ struct SecondHalfReviewView: View {
         Storage.shared.maxCarbs.value.doubleValue(for: .gram())
     }
 
+    private var lastLoop: Date? {
+        lastLoopTime.value.flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil }
+    }
+
+    private var loopIsStale: Bool {
+        lastLoop.map { now.timeIntervalSince($0) > SecondHalfPlan.loopStaleAfter } ?? true
+    }
+
+    /// The carb entries, once they were downloaded after this screen opened.
+    private var entries: [(date: TimeInterval, value: Double)]? {
+        guard let loadedAt = treatmentsLoadedAt.value, loadedAt >= openedAt else { return nil }
+        return (MainViewController.shared?.carbData ?? []).map { (date: $0.date, value: $0.value) }
+    }
+
+    private var hasData: Bool {
+        bg.value != nil && MainViewController.shared?.latestIOB != nil && lastLoop != nil
+    }
+
+    private var concerns: [String] {
+        let concerns = plan.concerns(
+            glucoseIsStale: bgStale.value,
+            lastLoop: lastLoop,
+            entries: entries,
+            now: now,
+            time: SecondHalfSection.time
+        )
+        return failedTry ? ["The last try may still have gone out."] + concerns : concerns
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -50,6 +86,12 @@ struct SecondHalfReviewView: View {
                 entrySection
             }
             .safeAreaInset(edge: .bottom) { buttons }
+            .alert("Check First", isPresented: $showConfirm) {
+                Button("Send Anyway", role: .destructive, action: send)
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(concerns.joined(separator: "\n"))
+            }
             .navigationTitle("Second Half")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -62,6 +104,12 @@ struct SecondHalfReviewView: View {
         .interactiveDismissDisabled(isSending)
         .remoteCommandOrigin($origin)
         .onReceive(clock) { now = $0 }
+        .onAppear {
+            openedAt = Date()
+            for task in [TaskID.fetchBG, .deviceStatus, .treatments] {
+                TaskScheduler.shared.rescheduleTask(id: task, to: Date())
+            }
+        }
         .alert(isSent ? "Command Sent" : "Not Sent", isPresented: $showAlert) {
             Button("OK") {
                 if isSent { dismiss() }
@@ -93,16 +141,24 @@ struct SecondHalfReviewView: View {
         Section {
             row("Insulin on Board", MainViewController.shared?.latestIOB.map { "\($0.formattedValue()) U" } ?? "--")
             row("Carbs on Board", MainViewController.shared?.latestCOB.map { "\($0.formattedValue()) g" } ?? "--")
+            HStack {
+                Text("Loop Updated")
+                Spacer()
+                Text(lastLoop.map { "\(max(0, Int(now.timeIntervalSince($0) / 60))) min ago" } ?? "--")
+                    .foregroundColor(loopIsStale ? .orange : .secondary)
+            }
         }
     }
 
     @ViewBuilder
     private var loggedSection: some View {
-        let entries = (MainViewController.shared?.carbData ?? []).map { (date: $0.date, value: $0.value) }
-        let logged = plan.logged(in: entries)
+        let logged = plan.logged(in: entries ?? [])
         Section {
             row("First Half", "\(Int(plan.firstCarbs)) g at \(SecondHalfSection.time(plan.firstDate))")
-            if !entries.isEmpty, !logged.firstFound {
+            if entries == nil {
+                Text("Loading the latest carbs...")
+                    .foregroundColor(.secondary)
+            } else if !logged.firstFound {
                 Text("The first half is not showing in Nightscout. Check that Loop accepted it.")
                     .foregroundColor(.orange)
             }
@@ -127,11 +183,18 @@ struct SecondHalfReviewView: View {
 
     private var buttons: some View {
         VStack(spacing: 8) {
-            Button(action: send) {
-                Text(isSending ? "Sending..." : "Send \(Int(carbs)) g")
+            Button {
+                if concerns.isEmpty {
+                    send()
+                } else {
+                    showConfirm = true
+                }
+            } label: {
+                Text(isSending ? "Sending..." : hasData ? "Send \(Int(carbs)) g" : "Waiting for Glucose and Insulin")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+            .disabled(!hasData)
 
             Button {
                 var changed = plan
@@ -167,7 +230,7 @@ struct SecondHalfReviewView: View {
     }
 
     private func send() {
-        guard !isSending, !isSent else { return }
+        guard !isSending, !isSent, hasData else { return }
         let qrCodeURL = Storage.shared.loopAPNSQrCodeURL.value
         let service = LoopAPNSService()
         guard Storage.shared.remoteType.value == .loopAPNS, service.validateSetup() else {
@@ -197,12 +260,14 @@ struct SecondHalfReviewView: View {
             DispatchQueue.main.async {
                 isSending = false
                 guard success else {
-                    return fail(errorMessage ?? "Failed to send carbs. Check your Loop APNS configuration.")
+                    failedTry = true
+                    let reason = errorMessage ?? "Failed to send carbs. Check your Loop APNS configuration."
+                    return fail(reason + "\n\nIf the connection dropped, the carbs may still have gone out. Check Treatments before trying again.")
                 }
                 isSent = true
                 TOTPService.shared.markTOTPAsUsed(qrCodeURL: qrCodeURL)
                 QuickPickMealsManager.shared.recordMeal(carbs: grams)
-                SecondHalfReminder.shared.remove(plan)
+                SecondHalfReminder.shared.markSent(plan, carbs: grams)
                 alertMessage = RemoteCommandMessage.sent
                 showAlert = true
             }
