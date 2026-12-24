@@ -19,9 +19,9 @@ struct SecondHalfPlanTests {
         #expect(SecondHalfPlan.due(firstDate: now.addingTimeInterval(-7200), minutes: 120, now: now) == nil)
     }
 
-    @Test("sending the same first half again replaces its reminder")
+    @Test("sending the first half again, even corrected, replaces its reminder")
     func resend() {
-        let old = plan(minutesAgo: 3)
+        let old = plan(first: 45, minutesAgo: 3)
         let new = plan()
         #expect(SecondHalfPlan.adding(new, to: [old], now: now) == [new])
     }
@@ -29,7 +29,7 @@ struct SecondHalfPlanTests {
     @Test("a different meal keeps both reminders")
     func twoMeals() {
         let earlier = plan(minutesAgo: 60, dueIn: 60)
-        let other = plan(first: 45, minutesAgo: 2)
+        let other = plan(first: 45, minutesAgo: 20)
         let new = plan()
         #expect(SecondHalfPlan.adding(new, to: [earlier, other], now: now) == [earlier, other, new])
     }
@@ -60,6 +60,42 @@ struct SecondHalfPlanTests {
         #expect(result.firstFound)
         #expect(result.later.map(\.value) == [30])
         #expect(!meal.logged(in: [(date: start + 5400, value: 30)]).firstFound)
+    }
+
+    private func concerns(_ meal: SecondHalfPlan, stale: Bool = false, loopMinutesAgo: Double? = 2, entries: [(date: TimeInterval, value: Double)]?) -> [String] {
+        meal.concerns(
+            glucoseIsStale: stale,
+            lastLoop: loopMinutesAgo.map { now.addingTimeInterval(-$0 * 60) },
+            entries: entries,
+            now: now,
+            time: { _ in "T" }
+        )
+    }
+
+    @Test("asks for a second look only when something is old, missing, or just logged")
+    func concernList() {
+        let meal = plan(minutesAgo: 120, dueIn: 0)
+        let first = (date: meal.firstDate.timeIntervalSince1970, value: 60.0)
+        let nowSeconds = now.timeIntervalSince1970
+        #expect(concerns(meal, entries: [first]).isEmpty)
+        #expect(concerns(meal, entries: [first, (date: nowSeconds - 45 * 60, value: 15)]).isEmpty)
+        #expect(concerns(meal, entries: [first, (date: nowSeconds - 120, value: 30)]) == ["30 g was logged at T."])
+        #expect(concerns(meal, entries: []) == ["The first 60 g is not showing in Nightscout."])
+        #expect(concerns(meal, entries: nil) == ["The latest carbs have not loaded yet."])
+        #expect(concerns(meal, stale: true, loopMinutesAgo: 90, entries: [first]).count == 2)
+        #expect(concerns(meal, loopMinutesAgo: nil, entries: [first]).count == 1)
+    }
+
+    @Test("a sent second half is confirmed only by its own carbs")
+    func confirmed() {
+        var meal = plan(minutesAgo: 120, dueIn: 0)
+        let entry = (date: now.timeIntervalSince1970 + 1, value: 30.0)
+        #expect(!meal.isConfirmed(in: [entry]))
+        meal.sentAt = now
+        #expect(meal.isConfirmed(in: [entry]))
+        #expect(!meal.isConfirmed(in: [(date: entry.date - 1800, value: 30)]))
+        #expect(!meal.isConfirmed(in: [(date: entry.date, value: 60)]))
+        #expect(concerns(meal, entries: [(date: meal.firstDate.timeIntervalSince1970, value: 60)]) == ["30 g was already sent at T."])
     }
 
     @Test("survives being saved")

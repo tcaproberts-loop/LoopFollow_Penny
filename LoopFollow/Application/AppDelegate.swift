@@ -105,6 +105,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // transition that did the work, so the notification fires exactly once.
         guard StorageReadiness.recover() else { return }
         LogManager.shared.log(category: .general, message: "BFU recovery complete: url='\(Storage.shared.url.value)'")
+        SecondHalfReminder.shared.restoreNotifications()
         NotificationCenter.default.post(name: .bfuReloadCompleted, object: nil)
     }
 
@@ -323,6 +324,12 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         // Alarms are handled on screen, and a listed alarm's snooze action would act on the current alarm.
         if content.userInfo["command_status"] != nil {
             completionHandler([.banner, .list, .sound, .badge])
+            return
+        }
+
+        // Kept in Notification Center, so a missed banner can still be answered.
+        if content.categoryIdentifier == SecondHalfReminder.category {
+            completionHandler([.banner, .list, .sound])
             return
         }
 
