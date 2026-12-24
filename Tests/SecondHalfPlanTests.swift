@@ -98,6 +98,17 @@ struct SecondHalfPlanTests {
         #expect(concerns(meal, entries: [(date: meal.firstDate.timeIntervalSince1970, value: 60)]) == ["30 g was already sent at T."])
     }
 
+    @Test("a failed try is remembered, and cleared if its carbs show up after all")
+    func failedTry() {
+        var meal = plan(minutesAgo: 120, dueIn: 0)
+        meal.failedAt = now
+        let first = (date: meal.firstDate.timeIntervalSince1970, value: 60.0)
+        #expect(concerns(meal, entries: [first]) == ["The 30 g tried at T may still have gone out."])
+        #expect(meal.isConfirmed(in: [first, (date: now.timeIntervalSince1970, value: 30)]))
+        #expect(meal.changingCarbs(to: 15).carbs == 30)
+        #expect(plan().changingCarbs(to: 15).carbs == 15)
+    }
+
     @Test("survives being saved")
     func saved() throws {
         let data = try JSONEncoder().encode([plan()])

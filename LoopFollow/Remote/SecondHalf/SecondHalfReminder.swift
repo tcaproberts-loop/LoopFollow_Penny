@@ -64,6 +64,15 @@ final class SecondHalfReminder {
         storage.value[index].due = min(plan.due, Date())
     }
 
+    /// The send failed on the way out, but may have reached Loop: remembered for the next time the review opens.
+    func markFailed(_ plan: SecondHalfPlan, carbs: Double) {
+        guard let index = storage.value.firstIndex(where: { $0.id == plan.id }),
+              storage.value[index].sentAt == nil
+        else { return }
+        storage.value[index].carbs = carbs
+        storage.value[index].failedAt = Date()
+    }
+
     /// Drops the plans whose second half is in the treatments that just loaded.
     func treatmentsLoaded(_ entries: [(date: TimeInterval, value: Double)]) {
         for plan in storage.value where plan.isConfirmed(in: entries) {

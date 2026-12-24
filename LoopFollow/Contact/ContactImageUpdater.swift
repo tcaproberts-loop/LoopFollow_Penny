@@ -34,7 +34,7 @@ class ContactImageUpdater {
                 return
             }
 
-            let bundleDisplayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "LoopFollow"
+            let contactPrefix = Bundle.main.contactPrefix
 
             for contactType in ContactType.allCases {
                 if contactType == .Delta, Storage.shared.contactDelta.value != .separate {
@@ -49,7 +49,7 @@ class ContactImageUpdater {
                     continue
                 }
 
-                let contactName = "\(bundleDisplayName) - \(contactType.rawValue)"
+                let contactName = "\(contactPrefix) - \(contactType.rawValue)"
 
                 let includedFields = self.getIncludedFields(for: contactType)
 

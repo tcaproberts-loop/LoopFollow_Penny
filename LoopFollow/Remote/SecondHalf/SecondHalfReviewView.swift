@@ -23,6 +23,7 @@ struct SecondHalfReviewView: View {
     @ObservedObject private var bgStale = Observable.shared.bgStale
     @ObservedObject private var bg = Observable.shared.bg
     @ObservedObject private var lastLoopTime = Observable.shared.alertLastLoopTime
+    @ObservedObject private var plans = Storage.shared.secondHalfPlans
     @ObservedObject private var treatmentsLoadedAt = Observable.shared.treatmentsLoadedAt
     @State private var carbs: Double
     @State private var food = Food.taco
@@ -32,8 +33,7 @@ struct SecondHalfReviewView: View {
     @State private var showAlert = false
     @State private var alertMessage = ""
     @State private var showConfirm = false
-    /// A try that failed on the way out can still have reached Loop.
-    @State private var failedTry = false
+    @State private var hasLoaded = false
     @State private var now = Date()
     @State private var openedAt = Date()
 
@@ -42,6 +42,11 @@ struct SecondHalfReviewView: View {
     init(plan: SecondHalfPlan) {
         self.plan = plan
         _carbs = State(initialValue: plan.carbs)
+    }
+
+    /// The saved reminder, which knows about earlier tries.
+    private var saved: SecondHalfPlan {
+        plans.value.first { $0.id == plan.id } ?? plan
     }
 
     private var maxCarbs: Double {
@@ -63,18 +68,18 @@ struct SecondHalfReviewView: View {
     }
 
     private var hasData: Bool {
-        bg.value != nil && MainViewController.shared?.latestIOB != nil && lastLoop != nil
+        bg.value != nil && MainViewController.shared?.latestIOB != nil
+            && MainViewController.shared?.latestCOB != nil && lastLoop != nil
     }
 
     private var concerns: [String] {
-        let concerns = plan.concerns(
+        saved.concerns(
             glucoseIsStale: bgStale.value,
             lastLoop: lastLoop,
             entries: entries,
             now: now,
             time: SecondHalfSection.time
         )
-        return failedTry ? ["The last try may still have gone out."] + concerns : concerns
     }
 
     var body: some View {
@@ -104,6 +109,13 @@ struct SecondHalfReviewView: View {
         .interactiveDismissDisabled(isSending)
         .remoteCommandOrigin($origin)
         .onReceive(clock) { now = $0 }
+        .onReceive(Observable.shared.treatmentsLoadedAt.$value.dropFirst()) { _ in
+            // The first download after opening is what this screen shows, so the command carries its marker.
+            // Later ones do not move it: Loop then refuses if something was added while the screen sat open.
+            guard !hasLoaded else { return }
+            hasLoaded = true
+            origin = .phoneScreenAppeared()
+        }
         .onAppear {
             openedAt = Date()
             for task in [TaskID.fetchBG, .deviceStatus, .treatments] {
@@ -190,16 +202,14 @@ struct SecondHalfReviewView: View {
                     showConfirm = true
                 }
             } label: {
-                Text(isSending ? "Sending..." : hasData ? "Send \(Int(carbs)) g" : "Waiting for Glucose and Insulin")
+                Text(isSending ? "Sending..." : hasData ? "Send \(Int(carbs)) g" : "Waiting for Loop's Numbers")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .disabled(!hasData)
 
             Button {
-                var changed = plan
-                changed.carbs = carbs
-                SecondHalfReminder.shared.wait(changed)
+                SecondHalfReminder.shared.wait(saved.changingCarbs(to: carbs))
                 dismiss()
             } label: {
                 Text("Wait 15 min").frame(maxWidth: .infinity)
@@ -260,7 +270,7 @@ struct SecondHalfReviewView: View {
             DispatchQueue.main.async {
                 isSending = false
                 guard success else {
-                    failedTry = true
+                    SecondHalfReminder.shared.markFailed(plan, carbs: grams)
                     let reason = errorMessage ?? "Failed to send carbs. Check your Loop APNS configuration."
                     return fail(reason + "\n\nIf the connection dropped, the carbs may still have gone out. Check Treatments before trying again.")
                 }
@@ -276,6 +286,7 @@ struct SecondHalfReviewView: View {
 
     private func fail(_ message: String) {
         alertMessage = message
-        showAlert = true
+        // After "Send Anyway", the first alert has to be gone before this one can show.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showAlert = true }
     }
 }

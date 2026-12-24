@@ -26,6 +26,8 @@ struct SecondHalfPlan: Codable, Equatable, Identifiable {
     var due: Date
     /// When the second half went out. The plan stays until the carbs show up in Nightscout, because Loop can still refuse them.
     var sentAt: Date?
+    /// When a send failed on the way out. It can still have reached Loop.
+    var failedAt: Date?
 
     init(id: UUID = UUID(), firstCarbs: Double, firstDate: Date, carbs: Double, due: Date) {
         self.id = id
@@ -44,6 +46,14 @@ struct SecondHalfPlan: Codable, Equatable, Identifiable {
     func waiting(from now: Date) -> SecondHalfPlan {
         var plan = self
         plan.due = now.addingTimeInterval(Self.waitInterval)
+        return plan
+    }
+
+    /// With the amount from the review screen, except after a try: that amount is what shows up in Nightscout.
+    func changingCarbs(to carbs: Double) -> SecondHalfPlan {
+        guard sentAt == nil, failedAt == nil else { return self }
+        var plan = self
+        plan.carbs = carbs
         return plan
     }
 
@@ -74,8 +84,8 @@ struct SecondHalfPlan: Codable, Equatable, Identifiable {
 
     /// True once the second half that was sent is in the treatments list.
     func isConfirmed(in entries: [(date: TimeInterval, value: Double)]) -> Bool {
-        guard let sentAt else { return false }
-        return entries.contains { $0.date >= sentAt.timeIntervalSince1970 - 60 && $0.value == carbs.rounded() }
+        guard let triedAt = sentAt ?? failedAt else { return false }
+        return entries.contains { $0.date >= triedAt.timeIntervalSince1970 - 60 && $0.value == carbs.rounded() }
     }
 
     /// What someone should know before sending, as sentences; empty when everything is current.
@@ -90,6 +100,8 @@ struct SecondHalfPlan: Codable, Equatable, Identifiable {
         var concerns: [String] = []
         if let sentAt {
             concerns.append("\(Int(carbs)) g was already sent at \(time(sentAt)).")
+        } else if let failedAt {
+            concerns.append("The \(Int(carbs)) g tried at \(time(failedAt)) may still have gone out.")
         }
         if glucoseIsStale {
             concerns.append("The glucose reading is old.")
