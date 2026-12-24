@@ -219,6 +219,8 @@ struct AlarmSelectionRow: View {
             return "Sensor Change Alert"
         case .pumpChange:
             return "Pump Change Alert"
+        case .penAge:
+            return "Pen Age Alert"
         case .pump:
             return "Pump Insulin Alert"
         case .pumpBattery:

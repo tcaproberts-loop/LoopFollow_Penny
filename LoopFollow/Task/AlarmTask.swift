@@ -48,6 +48,7 @@ extension MainViewController {
                 COB: COB,
                 sageInsertTime: sensorInsertedAt,
                 pumpInsertTime: pumpInsertTime,
+                penInsertTime: Storage.shared.iageInsertTime.value,
                 latestPumpVolume: latestPumpVol,
                 IOB: self.latestIOB?.value,
                 recentBoluses: bolusEntries,

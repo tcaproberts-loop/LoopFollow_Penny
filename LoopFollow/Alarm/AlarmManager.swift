@@ -29,6 +29,7 @@ class AlarmManager {
             TemporaryCondition.self,
             SensorAgeCondition.self,
             PumpChangeCondition.self,
+            PenAgeCondition.self,
             PumpVolumeCondition.self,
             PumpBatteryCondition.self,
             IOBCondition.self,

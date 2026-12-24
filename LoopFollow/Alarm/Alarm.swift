@@ -341,6 +341,15 @@ struct Alarm: Identifiable, Codable, Equatable {
         case .pumpChange:
             soundFile = .wakeUpWillYou
             threshold = 12
+        case .penAge:
+            /// Same sound as the pump change alarm
+            soundFile = .wakeUpWillYou
+            threshold = 28
+            snoozeDuration = 1
+            /// The day count turns at midnight; hold the reminder until daytime
+            activeOption = .day
+            playSoundOption = .day
+            repeatSoundOption = .day
         case .pump:
             soundFile = .marimbaDescend
             threshold = 20
@@ -401,7 +410,7 @@ extension AlarmType {
             return .glucose
         case .iob, .cob, .missedBolus, .futureCarbs, .recBolus:
             return .insulin
-        case .battery, .batteryDrop, .pump, .pumpBattery, .pumpChange,
+        case .battery, .batteryDrop, .pump, .pumpBattery, .pumpChange, .penAge,
              .sensorChange, .notLooping, .buildExpire, .dbSize:
             return .device
         case .overrideStart, .overrideEnd, .tempTargetStart, .tempTargetEnd:
@@ -426,6 +435,7 @@ extension AlarmType {
         case .pump: return "drop"
         case .pumpBattery: return "powermeter"
         case .pumpChange: return "arrow.triangle.2.circlepath"
+        case .penAge: return "syringe.fill"
         case .sensorChange: return "sensor.tag.radiowaves.forward"
         case .notLooping: return "circle.slash"
         case .buildExpire: return "calendar.badge.exclamationmark"
@@ -455,6 +465,7 @@ extension AlarmType {
         case .pump: return "Reservoir level low."
         case .pumpBattery: return "Pump battery low."
         case .pumpChange: return "Pump change due."
+        case .penAge: return "Backup insulin pen due for replacement."
         case .sensorChange: return "Sensor change due."
         case .notLooping: return "Loop hasn’t completed."
         case .buildExpire: return "Looping-app build expiring."

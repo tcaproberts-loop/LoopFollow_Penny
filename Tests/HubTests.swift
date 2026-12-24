@@ -602,10 +602,12 @@ struct HubNotificationPermissionTests {
 }
 
 struct HubAlarmTypeTests {
-    @Test("the hub's API 1 checks every alarm type this app has")
+    @Test("the hub's API 1 checks every alarm type but pen age, which the app checks itself")
     func parity() {
-        #expect(HubClient.hubAlarmTypes[1] == Set(AlarmType.allCases))
-        for type in AlarmType.allCases {
+        let hubTypes = Set(AlarmType.allCases).subtracting([.penAge])
+        #expect(HubClient.hubAlarmTypes[1] == hubTypes)
+        #expect(!HubClient.hubChecks(.penAge, api: 1))
+        for type in hubTypes {
             #expect(HubClient.hubChecks(type, api: 1))
             #expect(HubClient.hubChecks(type, api: 3))
         }

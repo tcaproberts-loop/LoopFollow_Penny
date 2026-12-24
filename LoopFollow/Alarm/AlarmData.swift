@@ -20,6 +20,8 @@ struct AlarmData: Codable {
     let COB: Double?
     let sageInsertTime: TimeInterval?
     let pumpInsertTime: TimeInterval?
+    /// When the backup insulin pen left the refrigerator.
+    var penInsertTime: TimeInterval?
     let latestPumpVolume: Double?
     let IOB: Double?
     let recentBoluses: [BolusEntry]
@@ -97,7 +99,7 @@ extension AlarmData {
         parts.append("battery=" + series(batteryHistory.map { (fmt($0.batteryLevel), $0.timestamp) }))
         parts.append("latestBattery=\(fmt(latestBattery)) charging=\(latestBatteryIsCharging.map { String($0) } ?? "nil") pumpBattery=\(fmt(latestPumpBattery))")
         parts.append("IOB=\(fmt(IOB)) COB=\(fmt(COB)) recBolus=\(fmt(recBolus)) pumpVolume=\(fmt(latestPumpVolume)) dbSize=\(fmt(dbSizePercentage))")
-        parts.append("lastLoop=\(time(lastLoopTime)) sage=\(time(sageInsertTime)) cage=\(time(pumpInsertTime))")
+        parts.append("lastLoop=\(time(lastLoopTime)) sage=\(time(sageInsertTime)) cage=\(time(pumpInsertTime)) page=\(time(penInsertTime))")
         parts.append("override=\(time(latestOverrideStart))-\(time(latestOverrideEnd)) activeOverrideEnd=\(time(activeOverrideEnd))")
         parts.append("tempTarget=\(time(latestTempTargetStart))-\(time(latestTempTargetEnd)) activeTempTargetEnd=\(time(activeTempTargetEnd))")
         parts.append("expire=\(time(expireDate?.timeIntervalSince1970))")
