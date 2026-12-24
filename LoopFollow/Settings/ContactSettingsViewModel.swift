@@ -8,11 +8,17 @@ extension Bundle {
     var displayName: String {
         return object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "LoopFollow"
     }
+
+    /// The name the glucose contacts start with. LoopFollow+ keeps the original name, so contacts already on a watch
+    /// face keep updating.
+    var contactPrefix: String {
+        displayName == "LoopFollow+" ? "LoopFollow" : displayName
+    }
 }
 
 class ContactSettingsViewModel: ObservableObject {
     var contactName: String {
-        "\(Bundle.main.displayName) - BG"
+        "\(Bundle.main.contactPrefix) - BG"
     }
 
     @Published var contactEnabled: Bool {
