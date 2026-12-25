@@ -115,11 +115,13 @@ final class SecondHalfReminder {
         storage.value = result.plans
         for plan in result.changed where plan.due > now {
             addNotification(plan)
+            // Replaces the notice, which shows the old time.
+            if plan.isFromLoop == true { addNotice(plan) }
         }
         for plan in result.added {
             LogManager.shared.log(category: .general, message: "Second half reminder set for \(plan.due), from a pizza entered in Loop")
             addNotification(plan)
-            if plan.due > now { addNotice(plan) }
+            if plan.due.timeIntervalSince(now) > 60 { addNotice(plan) }
         }
     }
 

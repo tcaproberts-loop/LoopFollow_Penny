@@ -90,6 +90,64 @@ struct SecondHalfMealsTests {
         #expect(update([meal("A", minutesAgo: 60), meal("B", minutesAgo: 1)]).added.count == 2)
     }
 
+    @Test("more pizza within minutes leaves the parent's own reminder alone")
+    func ownReminder() {
+        let sent = now.addingTimeInterval(-10 * 60)
+        let own = SecondHalfPlan(firstCarbs: 60, firstDate: sent, carbs: 45, due: now.addingTimeInterval(140 * 60))
+        let handled = [SecondHalfMeals.Handled(syncIdentifier: nil, date: sent)]
+        let result = SecondHalfMeals.update(meals: [meal("B", minutesAgo: 1)], plans: [own], handled: handled, now: now)
+        #expect(result.plans == [own])
+        #expect(result.added.isEmpty)
+    }
+
+    @Test("a reminder with a failed or sent try is not replaced")
+    func triedReminder() {
+        var first = update([meal(minutesAgo: 10)])
+        first.plans[0].failedAt = now
+        let result = update([meal(minutesAgo: 10), meal("B", minutesAgo: 1)], after: first)
+        #expect(result.plans == first.plans)
+    }
+
+    @Test("turned off covers more of the same meal, not the next one")
+    func turnedOffMeal() {
+        var first = update([meal(minutesAgo: 10)])
+        first.plans = []
+        #expect(update([meal(minutesAgo: 10), meal("B", minutesAgo: 1)], after: first).plans.isEmpty)
+        #expect(update([meal(minutesAgo: 10), meal("C", minutesAgo: -30)], after: first, minutesLater: 30).added.count == 1)
+    }
+
+    @Test("a send that never reached Loop does not block the entry made instead")
+    func failedSend() {
+        let handled = [SecondHalfMeals.Handled(syncIdentifier: nil, date: now.addingTimeInterval(-10 * 60))]
+        #expect(SecondHalfMeals.update(meals: [meal(minutesAgo: 1)], plans: [], handled: handled, now: now).added.count == 1)
+    }
+
+    @Test("changing the food in Loop drops the reminder, and changing it back sets it again")
+    func foodChanged() {
+        let first = update([meal()])
+        #expect(update([meal(food: nil)], after: first).plans == first.plans)
+        let taco = update([meal(food: "🌮")], after: first)
+        #expect(taco.plans.isEmpty)
+        #expect(update([meal()], after: taco).added.count == 1)
+    }
+
+    @Test("an entry moved later after its reminder came moves the reminder too")
+    func editedAfterDue() {
+        let first = update([meal(minutesAgo: 119)])
+        let result = update([meal(minutesAgo: 59)], after: first, minutesLater: 5)
+        #expect(result.plans.first?.due == now.addingTimeInterval(61 * 60))
+        let earlier = update([meal(minutesAgo: 125)], after: first, minutesLater: 5)
+        #expect(earlier.plans.first?.due == first.plans.first?.due)
+    }
+
+    @Test("a part of a gram does not hide the first half")
+    func fractions() {
+        let first = now.timeIntervalSince1970
+        let plan = SecondHalfPlan(firstCarbs: 45.5, firstDate: now, carbs: 30, due: now)
+        #expect(plan.logged(in: [(date: first, value: 45.5)]).firstFound)
+        #expect(plan.logged(in: [(date: first, value: 46)]).firstFound)
+    }
+
     @Test("reminders saved before this version still load")
     func oldPlans() throws {
         let plan = SecondHalfPlan(firstCarbs: 60, firstDate: now, carbs: 30, due: now)

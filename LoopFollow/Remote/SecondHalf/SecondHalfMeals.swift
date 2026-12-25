@@ -49,16 +49,30 @@ enum SecondHalfMeals {
             }
 
             let due = date.addingTimeInterval(TimeInterval(SecondHalfPlan.defaultMinutes) * 60)
-            guard meal.foodType?.contains(SecondHalfPlan.pizza) == true, now.timeIntervalSince(due) < lateWindow else { continue }
+            guard isPizza(meal), now.timeIntervalSince(due) < lateWindow else { continue }
 
-            var plan = SecondHalfPlan(firstCarbs: meal.carbs, firstDate: date, carbs: SecondHalfPlan.defaultCarbs, due: due)
-            plan.syncIdentifier = meal.syncIdentifier
-            result.plans = SecondHalfPlan.adding(plan, to: result.plans, now: now)
+            // More pizza within minutes belongs to the same meal, whose reminder may be the parent's own, or switched off.
+            let sameMeal = result.plans.filter { isNear($0.firstDate, date) }
+            let isSettled = sameMeal.contains { !isUntouched($0) }
+                || (sameMeal.isEmpty && result.handled.contains { $0.syncIdentifier != nil && isNear($0.date, date) })
             result.handled.append(Handled(syncIdentifier: meal.syncIdentifier, date: date))
+            if isSettled { continue }
+
+            // A few seconds ahead at least, so an alarm that clears pending notifications can still put this one back.
+            var plan = SecondHalfPlan(
+                firstCarbs: meal.carbs,
+                firstDate: date,
+                carbs: SecondHalfPlan.defaultCarbs,
+                due: max(due, now.addingTimeInterval(10))
+            )
+            plan.syncIdentifier = meal.syncIdentifier
+            plan.isFromLoop = true
+            result.plans = SecondHalfPlan.adding(plan, to: result.plans, now: now)
             result.added.append(plan)
         }
-        // A second pizza within minutes of the first replaces its reminder, so only the last one is announced.
-        result.added.removeAll { !result.plans.contains($0) }
+        // A corrected pizza entered minutes after the first replaces its reminder, so only the last one is announced.
+        let plans = result.plans
+        result.added.removeAll { !plans.contains($0) }
         return result
     }
 
@@ -66,6 +80,12 @@ enum SecondHalfMeals {
     private static func follow(_ meal: LoopCarbTreatment, date: Date, now: Date, in result: inout Result) {
         guard let index = result.plans.firstIndex(where: { $0.syncIdentifier == meal.syncIdentifier }) else { return }
         var plan = result.plans[index]
+        // Changed to another food in Loop. An entry without a food type says nothing, so it keeps the reminder.
+        if meal.foodType != nil, !isPizza(meal), isUntouched(plan) {
+            result.plans.remove(at: index)
+            result.handled.removeAll { $0.syncIdentifier == meal.syncIdentifier }
+            return
+        }
         let shift = date.timeIntervalSince(plan.firstDate)
         let moved = abs(shift) >= sameEntryWindow
         guard moved || plan.firstCarbs.rounded() != meal.carbs.rounded() else { return }
@@ -73,12 +93,26 @@ enum SecondHalfMeals {
         plan.firstCarbs = meal.carbs
         if moved {
             plan.firstDate = date
-            if plan.due > now {
-                plan.due = max(plan.due.addingTimeInterval(shift), now.addingTimeInterval(1))
+            let due = plan.due.addingTimeInterval(shift)
+            if plan.sentAt == nil, plan.due > now || due > now {
+                plan.due = max(due, now.addingTimeInterval(10))
             }
         }
         result.plans[index] = plan
         result.changed.append(plan)
+    }
+
+    private static func isPizza(_ meal: LoopCarbTreatment) -> Bool {
+        meal.foodType?.contains(SecondHalfPlan.pizza) == true
+    }
+
+    /// Set here and not tried yet, so it can be replaced or dropped without losing anything the parent did.
+    private static func isUntouched(_ plan: SecondHalfPlan) -> Bool {
+        plan.isFromLoop == true && plan.sentAt == nil && plan.failedAt == nil
+    }
+
+    private static func isNear(_ first: Date, _ second: Date) -> Bool {
+        abs(first.timeIntervalSince(second)) < SecondHalfPlan.resendWindow
     }
 
     private static func isSame(_ first: Date, _ second: Date) -> Bool {

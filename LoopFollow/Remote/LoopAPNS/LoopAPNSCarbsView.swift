@@ -591,6 +591,10 @@ struct LoopAPNSCarbsView: View {
         apnsService.sendCarbsViaAPNS(payload: payload, origin: origin) { success, errorMessage in
             DispatchQueue.main.async {
                 self.isLoading = false
+                // With the reminder off, that holds even when a failed send went out after all.
+                if foodType == SecondHalfPlan.pizza, success || !secondHalfOn {
+                    SecondHalfReminder.shared.sentHere(at: adjustedConsumedDate)
+                }
                 if success {
                     let sentCarbs = carbsAmount.doubleValue(for: .gram())
                     if sentCarbs > 0 {
@@ -620,9 +624,7 @@ struct LoopAPNSCarbsView: View {
 
     /// Sets the reminder once the first half went out.
     private func scheduleSecondHalf(firstCarbs: Double, firstDate: Date) {
-        guard foodType == SecondHalfPlan.pizza else { return }
-        SecondHalfReminder.shared.sentHere(at: firstDate)
-        guard secondHalfOn,
+        guard foodType == SecondHalfPlan.pizza, secondHalfOn,
               let due = SecondHalfPlan.due(firstDate: firstDate, minutes: secondHalfMinutes, now: Date())
         else { return }
 

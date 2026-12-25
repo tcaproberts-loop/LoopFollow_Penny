@@ -30,6 +30,8 @@ struct SecondHalfPlan: Codable, Equatable, Identifiable {
     var failedAt: Date?
     /// Loop's identifier of the first entry, once it was seen in Nightscout.
     var syncIdentifier: String?
+    /// Set for a pizza entered in Loop, rather than by sending it from this phone.
+    var isFromLoop: Bool?
 
     init(id: UUID = UUID(), firstCarbs: Double, firstDate: Date, carbs: Double, due: Date) {
         self.id = id
@@ -78,7 +80,7 @@ struct SecondHalfPlan: Codable, Equatable, Identifiable {
     /// What the treatments list says about this meal: whether the first entry is there, and the carbs logged after it.
     func logged(in entries: [(date: TimeInterval, value: Double)]) -> (firstFound: Bool, later: [(date: Date, value: Double)]) {
         let first = firstDate.timeIntervalSince1970
-        let isFirst = { (entry: (date: TimeInterval, value: Double)) in abs(entry.date - first) < 2 && entry.value == firstCarbs.rounded() }
+        let isFirst = { (entry: (date: TimeInterval, value: Double)) in abs(entry.date - first) < 2 && entry.value.rounded() == firstCarbs.rounded() }
         let later = entries
             .filter { !isFirst($0) && $0.date > first }
             .sorted { $0.date < $1.date }
@@ -89,7 +91,7 @@ struct SecondHalfPlan: Codable, Equatable, Identifiable {
     /// True once the second half that was sent is in the treatments list.
     func isConfirmed(in entries: [(date: TimeInterval, value: Double)]) -> Bool {
         guard let triedAt = sentAt ?? failedAt else { return false }
-        return entries.contains { $0.date >= triedAt.timeIntervalSince1970 - 60 && $0.value == carbs.rounded() }
+        return entries.contains { $0.date >= triedAt.timeIntervalSince1970 - 60 && $0.value.rounded() == carbs.rounded() }
     }
 
     /// What someone should know before sending, as sentences; empty when everything is current.
