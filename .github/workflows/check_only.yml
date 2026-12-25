@@ -23,6 +23,8 @@ jobs:
           tail -15 build.log
           exit ${FAIL:-0}
       - if: always()
+        continue-on-error: true
+        timeout-minutes: 3
         uses: actions/upload-artifact@v4
         with:
           name: log
