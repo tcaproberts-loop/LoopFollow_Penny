@@ -332,6 +332,10 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             completionHandler([.banner, .list, .sound])
             return
         }
+        if content.categoryIdentifier == SecondHalfReminder.noticeCategory {
+            completionHandler([.banner, .list])
+            return
+        }
 
         completionHandler([.banner, .sound, .badge])
     }

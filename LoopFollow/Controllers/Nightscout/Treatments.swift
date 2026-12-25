@@ -281,6 +281,11 @@ extension MainViewController {
         updateLoopInsulinActivity()
         updateTrioLoopTime(treatments: uniqueEntries)
         SecondHalfReminder.shared.treatmentsLoaded(carbData.map { (date: $0.date, value: $0.value) })
+        SecondHalfReminder.shared.mealsLoaded(carbs.compactMap { entry in
+            NightscoutUtils.treatmentDate(from: entry).flatMap {
+                LoopCarbTreatment(nightscoutEntry: entry, date: $0.timeIntervalSince1970)
+            }
+        })
         Observable.shared.treatmentsLoadedAt.value = Date()
     }
 

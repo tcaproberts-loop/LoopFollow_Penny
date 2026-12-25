@@ -9,6 +9,7 @@ import UserNotifications
 final class SecondHalfReminder {
     static let shared = SecondHalfReminder()
     static let category = "second-half"
+    static let noticeCategory = "second-half-set"
 
     private enum Action {
         static let review = "second-half-review"
@@ -17,6 +18,7 @@ final class SecondHalfReminder {
     }
 
     private let storage = Storage.shared.secondHalfPlans
+    private let handled = Storage.shared.secondHalfHandled
     private var center: UNUserNotificationCenter { .current() }
 
     private init() {}
@@ -29,6 +31,15 @@ final class SecondHalfReminder {
                 UNNotificationAction(identifier: Action.wait, title: "Wait 15 min", options: []),
                 UNNotificationAction(identifier: Action.skip, title: "Skip", options: []),
             ],
+            intentIdentifiers: [],
+            options: []
+        )
+    }
+
+    static var noticeNotificationCategory: UNNotificationCategory {
+        UNNotificationCategory(
+            identifier: noticeCategory,
+            actions: [UNNotificationAction(identifier: Action.skip, title: "Turn off", options: [])],
             intentIdentifiers: [],
             options: []
         )
@@ -80,6 +91,38 @@ final class SecondHalfReminder {
         }
     }
 
+    /// Remembers a pizza sent from this phone, with or without a reminder, so finding it in Nightscout does not set another.
+    func sentHere(at date: Date) {
+        let recent = handled.value.filter { Date().timeIntervalSince($0.date) < SecondHalfMeals.keepHandled }
+        handled.value = recent + [SecondHalfMeals.Handled(syncIdentifier: nil, date: date)]
+    }
+
+    /// Sets reminders for the pizzas entered in Loop itself, when that is switched on for this phone.
+    func mealsLoaded(_ meals: [LoopCarbTreatment]) {
+        guard Storage.shared.secondHalfFromLoop.value,
+              LoopCarbTreatment.remoteControlActive(remoteType: Storage.shared.remoteType.value, device: Storage.shared.device.value)
+        else { return }
+
+        let now = Date()
+        let old = storage.value
+        let result = SecondHalfMeals.update(meals: meals, plans: old, handled: handled.value, now: now)
+        if result.handled != handled.value { handled.value = result.handled }
+        guard result.plans != old else { return }
+
+        for plan in old where !result.plans.contains(where: { $0.id == plan.id }) {
+            clearNotification(plan)
+        }
+        storage.value = result.plans
+        for plan in result.changed where plan.due > now {
+            addNotification(plan)
+        }
+        for plan in result.added {
+            LogManager.shared.log(category: .general, message: "Second half reminder set for \(plan.due), from a pizza entered in Loop")
+            addNotification(plan)
+            if plan.due > now { addNotice(plan) }
+        }
+    }
+
     /// Skipped or cancelled.
     func remove(_ plan: SecondHalfPlan) {
         clearNotification(plan)
@@ -97,6 +140,14 @@ final class SecondHalfReminder {
     /// True when `response` belongs to a second-half reminder and was handled here.
     func handle(_ response: UNNotificationResponse) -> Bool {
         let content = response.notification.request.content
+        if content.categoryIdentifier == Self.noticeCategory {
+            if response.actionIdentifier == Action.skip,
+               let plan = storage.value.first(where: { $0.noticeID == response.notification.request.identifier })
+            {
+                remove(plan)
+            }
+            return true
+        }
         guard content.categoryIdentifier == Self.category else { return false }
         guard let plan = storage.value.first(where: { $0.notificationID == response.notification.request.identifier }),
               !plan.isExpired(now: Date())
@@ -148,8 +199,21 @@ final class SecondHalfReminder {
         }
     }
 
+    /// Says that a reminder was set, silently, with a button to turn it off.
+    private func addNotice(_ plan: SecondHalfPlan) {
+        let content = UNMutableNotificationContent()
+        content.title = "Pizza reminder set for \(SecondHalfSection.time(plan.due))"
+        content.body = "\(Int(plan.firstCarbs)) g 🍕 was logged in Loop at \(SecondHalfSection.time(plan.firstDate)). Nothing is sent unless you tap Send."
+        content.categoryIdentifier = Self.noticeCategory
+        center.add(UNNotificationRequest(identifier: plan.noticeID, content: content, trigger: nil)) { error in
+            if let error {
+                LogManager.shared.log(category: .general, message: "Second half notice failed: \(error.localizedDescription)")
+            }
+        }
+    }
+
     private func clearNotification(_ plan: SecondHalfPlan) {
         center.removePendingNotificationRequests(withIdentifiers: [plan.notificationID])
-        center.removeDeliveredNotifications(withIdentifiers: [plan.notificationID])
+        center.removeDeliveredNotifications(withIdentifiers: [plan.notificationID, plan.noticeID])
     }
 }

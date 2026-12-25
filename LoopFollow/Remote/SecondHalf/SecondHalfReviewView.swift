@@ -258,17 +258,21 @@ struct SecondHalfReviewView: View {
 
         isSending = true
         let grams = carbs
+        let consumedDate = Date()
+        let isPizza = food.icon == SecondHalfPlan.pizza
         let payload = LoopAPNSPayload(
             type: .carbs,
             carbsAmount: grams,
             absorptionTime: food.hours,
             foodType: food.icon,
-            consumedDate: Date(),
+            consumedDate: consumedDate,
             otp: otp
         )
         service.sendCarbsViaAPNS(payload: payload, origin: origin) { success, errorMessage in
             DispatchQueue.main.async {
                 isSending = false
+                // A second half never gets a reminder of its own, even when a failed try went out after all.
+                if isPizza { SecondHalfReminder.shared.sentHere(at: consumedDate) }
                 guard success else {
                     SecondHalfReminder.shared.markFailed(plan, carbs: grams)
                     let reason = errorMessage ?? "Failed to send carbs. Check your Loop APNS configuration."

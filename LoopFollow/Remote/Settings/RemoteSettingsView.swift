@@ -12,6 +12,7 @@ struct RemoteSettingsView: View {
     @ObservedObject private var watchRemoteCommands = Storage.shared.watchRemoteCommands
     @ObservedObject private var loopLollipopAbsorptionMinutes = Storage.shared.loopLollipopAbsorptionMinutes
     @ObservedObject private var loopMaxFutureCarbHours = Storage.shared.loopMaxFutureCarbHours
+    @ObservedObject private var secondHalfFromLoop = Storage.shared.secondHalfFromLoop
 
     @State private var showAlert: Bool = false
     @State private var alertType: AlertType? = nil
@@ -107,6 +108,18 @@ struct RemoteSettingsView: View {
                             Text("\(hours) hr").tag(hours)
                         }
                     }
+                }
+            }
+
+            if viewModel.remoteType == .loopAPNS {
+                Section(
+                    header: Text("Pizza Reminder"),
+                    footer: Text("When a 🍕 meal is entered in Loop itself, this phone reminds you 2 hours later about a second half. Nothing is sent to Loop until you tap Send. LoopFollow has to be running in the background to see the meal. Set this on each phone that should be reminded.")
+                ) {
+                    Toggle("Remind for 🍕 Entered in Loop", isOn: $secondHalfFromLoop.value)
+                        .onChange(of: secondHalfFromLoop.value) { isOn in
+                            if isOn { NotificationAuthorization.requestIfNeeded() }
+                        }
                 }
             }
 

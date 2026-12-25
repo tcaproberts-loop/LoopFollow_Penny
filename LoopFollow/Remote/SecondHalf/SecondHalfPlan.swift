@@ -20,14 +20,16 @@ struct SecondHalfPlan: Codable, Equatable, Identifiable {
     static let loopStaleAfter: TimeInterval = 15 * 60
 
     let id: UUID
-    let firstCarbs: Double
-    let firstDate: Date
+    var firstCarbs: Double
+    var firstDate: Date
     var carbs: Double
     var due: Date
     /// When the second half went out. The plan stays until the carbs show up in Nightscout, because Loop can still refuse them.
     var sentAt: Date?
     /// When a send failed on the way out. It can still have reached Loop.
     var failedAt: Date?
+    /// Loop's identifier of the first entry, once it was seen in Nightscout.
+    var syncIdentifier: String?
 
     init(id: UUID = UUID(), firstCarbs: Double, firstDate: Date, carbs: Double, due: Date) {
         self.id = id
@@ -38,6 +40,8 @@ struct SecondHalfPlan: Codable, Equatable, Identifiable {
     }
 
     var notificationID: String { "second-half-\(id.uuidString)" }
+    /// The notice that a reminder was set for a pizza entered in Loop.
+    var noticeID: String { "second-half-set-\(id.uuidString)" }
 
     func isExpired(now: Date) -> Bool {
         now.timeIntervalSince(due) > Self.expiry

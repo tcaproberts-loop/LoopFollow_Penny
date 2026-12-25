@@ -620,7 +620,9 @@ struct LoopAPNSCarbsView: View {
 
     /// Sets the reminder once the first half went out.
     private func scheduleSecondHalf(firstCarbs: Double, firstDate: Date) {
-        guard foodType == SecondHalfPlan.pizza, secondHalfOn,
+        guard foodType == SecondHalfPlan.pizza else { return }
+        SecondHalfReminder.shared.sentHere(at: firstDate)
+        guard secondHalfOn,
               let due = SecondHalfPlan.due(firstDate: firstDate, minutes: secondHalfMinutes, now: Date())
         else { return }
 
