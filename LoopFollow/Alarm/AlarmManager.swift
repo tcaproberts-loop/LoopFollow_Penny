@@ -269,6 +269,7 @@ class AlarmManager {
             UNNotificationCategory(identifier: "category", actions: [snooze], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: HubAppGroup.acknowledgeCategory, actions: [acknowledge], intentIdentifiers: [], options: []),
             SecondHalfReminder.notificationCategory,
+            SecondHalfReminder.noticeNotificationCategory,
         ])
     }
 }
