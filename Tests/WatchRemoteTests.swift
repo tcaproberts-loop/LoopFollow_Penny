@@ -73,6 +73,13 @@ struct WatchRemoteTests {
         }
     }
 
+    @Test("The food button changes only a meal's absorption time")
+    func withAbsorption() {
+        let meal = WatchCommand.Action.meal(carbs: 15, fat: 1, protein: 2, bolus: 3, consumedAt: now)
+        #expect(meal.withAbsorption(hours: 5) == .meal(carbs: 15, fat: 1, protein: 2, bolus: 3, consumedAt: now, absorptionHours: 5))
+        #expect(WatchCommand.Action.bolus(units: 1).withAbsorption(hours: 5) == .bolus(units: 1))
+    }
+
     @Test("Trio meals follow the phone's Meal settings")
     func trioMeal() {
         #expect((try? validate(.meal(carbs: 30, fat: 10, protein: 0, bolus: 0, consumedAt: now), .trio).get()) == nil)

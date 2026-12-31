@@ -23,6 +23,8 @@ struct CommandRequest: Hashable {
     let deliversInsulin: Bool
     /// Set when a bolus amount is the AID's recommendation, so it can be checked again before sending.
     var recommendation: BolusRecommendation? = nil
+    /// Set for a Loop meal: the confirmation then offers the phone's food buttons.
+    var lollipopMinutes: Int? = nil
 }
 
 /// Owns the navigation path so a finished command can return to the glucose page.
