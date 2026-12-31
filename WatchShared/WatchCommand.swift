@@ -58,6 +58,12 @@ extension WatchCommand.Action {
         default: false
         }
     }
+
+    /// A meal with this absorption time; any other action unchanged.
+    func withAbsorption(hours: Double) -> Self {
+        guard case let .meal(carbs, fat, protein, bolus, consumedAt, _) = self else { return self }
+        return .meal(carbs: carbs, fat: fat, protein: protein, bolus: bolus, consumedAt: consumedAt, absorptionHours: hours)
+    }
 }
 
 /// The food buttons of the phone's Loop carbs screen, with the same absorption times.

@@ -27,6 +27,7 @@ struct CommandConfirmView: View {
     private let sentDisplayTime: TimeInterval = 3
 
     @State private var phase: Phase = .confirm
+    @State private var food = WatchFoodType.taco
     @State private var crownProgress = 0.0
     @State private var lastCrownChange = Date()
     @State private var lowerRecommendation: BolusRecommendation?
@@ -52,6 +53,7 @@ struct CommandConfirmView: View {
                             .buttonStyle(.borderedProminent)
                             .tint(.blue)
                     }
+                    foodTypes
                 case .sending:
                     ProgressView()
                     Text("Sending…")
@@ -117,6 +119,38 @@ struct CommandConfirmView: View {
                 }
             }
         }
+    }
+
+    /// The absorption time of a Loop meal, as with the food buttons of the phone's carbs screen.
+    @ViewBuilder
+    private var foodTypes: some View {
+        if let lollipopMinutes = request.lollipopMinutes {
+            HStack(spacing: 4) {
+                ForEach(WatchFoodType.allCases, id: \.self) { type in
+                    let time = WatchFoodType.text(hours: type.absorptionHours(lollipopMinutes: lollipopMinutes))
+                    Button {
+                        food = type
+                    } label: {
+                        VStack(spacing: 0) {
+                            Text(type.rawValue)
+                            Text(time)
+                                .font(.caption2)
+                                .lineLimit(1)
+                        }
+                    }
+                    .buttonStyle(CompactButtonStyle(prominent: food == type, sidePadding: 4))
+                    .tint(.blue)
+                    .accessibilityLabel("Absorption \(time)")
+                    .accessibilityAddTraits(food == type ? .isSelected : [])
+                }
+            }
+        }
+    }
+
+    /// The request's action, with the absorption time of the selected food button.
+    private var action: WatchCommand.Action {
+        guard let lollipopMinutes = request.lollipopMinutes else { return request.action }
+        return request.action.withAbsorption(hours: food.absorptionHours(lollipopMinutes: lollipopMinutes))
     }
 
     private var crownConfirm: some View {
@@ -193,7 +227,7 @@ struct CommandConfirmView: View {
 
     private func send() async {
         phase = .sending
-        let reply = await session.send(request.action)
+        let reply = await session.send(action)
         phase = .done(success: reply.success, message: reply.message)
         WKInterfaceDevice.current().play(reply.success ? .success : .failure)
         if reply.success {
