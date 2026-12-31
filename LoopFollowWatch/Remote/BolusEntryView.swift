@@ -345,6 +345,7 @@ struct AmountField: View {
 /// so an amount and two buttons fit without scrolling on every watch size.
 struct CompactButtonStyle: ButtonStyle {
     var prominent = false
+    var sidePadding: CGFloat = 12
 
     @Environment(\.isEnabled) private var isEnabled
 
@@ -357,7 +358,7 @@ struct CompactButtonStyle: ButtonStyle {
             .minimumScaleFactor(0.7)
             .multilineTextAlignment(.center)
             .foregroundStyle(prominent ? AnyShapeStyle(Color.white) : AnyShapeStyle(.primary))
-            .padding(.horizontal, 12)
+            .padding(.horizontal, sidePadding)
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity, minHeight: Self.height)
             .background(Capsule().fill(prominent ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.gray.opacity(0.3))))

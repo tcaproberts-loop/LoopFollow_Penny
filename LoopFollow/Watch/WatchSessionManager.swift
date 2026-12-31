@@ -60,6 +60,7 @@ final class WatchSessionManager: NSObject {
             Storage.shared.units.$value.map { _ in () }.eraseToAnyPublisher(),
             Storage.shared.mealWithBolus.$value.map { _ in () }.eraseToAnyPublisher(),
             Storage.shared.mealWithFatProtein.$value.map { _ in () }.eraseToAnyPublisher(),
+            Storage.shared.loopLollipopAbsorptionMinutes.$value.map { _ in () }.eraseToAnyPublisher(),
             Storage.shared.infoDisplayItems.$value.map { _ in () }.eraseToAnyPublisher(),
             Storage.shared.graphTimeZoneEnabled.$value.map { _ in () }.eraseToAnyPublisher(),
         ]

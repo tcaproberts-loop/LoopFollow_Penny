@@ -91,9 +91,10 @@ struct MealEntryView: View {
                             Text(type.rawValue)
                             Text(time)
                                 .font(.caption2)
+                                .lineLimit(1)
                         }
                     }
-                    .buttonStyle(CompactButtonStyle(prominent: food == type))
+                    .buttonStyle(CompactButtonStyle(prominent: food == type, sidePadding: 4))
                     .tint(.blue)
                     .accessibilityLabel("Absorption \(time)")
                     .accessibilityAddTraits(food == type ? .isSelected : [])
