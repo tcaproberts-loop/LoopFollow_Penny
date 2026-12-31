@@ -187,7 +187,7 @@ final class WatchSession: NSObject, ObservableObject {
             return { $0.snapshot.map { $0.tempTargetMgdl == nil } ?? false }
         case let .bolus(units):
             return { $0.boluses.contains { $0.t >= sent - 60 && abs($0.v - units) < 0.01 } }
-        case let .meal(carbs, _, _, _, consumedAt):
+        case let .meal(carbs, _, _, _, consumedAt, _):
             guard carbs > 0 else { return { _ in false } }
             let at = consumedAt.timeIntervalSince1970
             return { $0.carbs.contains { abs($0.t - at) < 5 * 60 && abs($0.v - carbs) < 0.5 } }

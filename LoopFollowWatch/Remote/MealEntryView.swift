@@ -5,6 +5,7 @@ import SwiftUI
 
 /// Carbs, and for Trio fat, protein and a bolus per the phone's Meal settings,
 /// as on the phone; the time behind a button. Everything goes as one command.
+/// For Loop, the phone's food buttons set the absorption time, for a Quick-Pick too.
 /// The crown scrolls the page until a field is tapped.
 struct MealEntryView: View {
     let remote: WatchRemoteConfig
@@ -16,6 +17,7 @@ struct MealEntryView: View {
     @State private var bolus = 0.0
     @State private var offsetMinutes = 0.0
     @State private var showTime = false
+    @State private var food = WatchFoodType.taco
     @FocusState private var focus: Field?
 
     private enum Field: Hashable {
@@ -27,6 +29,7 @@ struct MealEntryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
+                foodTypes
                 quickPicks
 
                 field("Carbs", .carbs) {
@@ -72,6 +75,31 @@ struct MealEntryView: View {
             }
         }
         .navigationTitle("Meal")
+    }
+
+    /// First on the page, so a Quick-Pick is tapped with the choice in view.
+    @ViewBuilder
+    private var foodTypes: some View {
+        if let lollipopMinutes = remote.lollipopMinutes {
+            HStack(spacing: 4) {
+                ForEach(WatchFoodType.allCases, id: \.self) { type in
+                    let time = WatchFoodType.text(hours: type.absorptionHours(lollipopMinutes: lollipopMinutes))
+                    Button {
+                        food = type
+                    } label: {
+                        VStack(spacing: 0) {
+                            Text(type.rawValue)
+                            Text(time)
+                                .font(.caption2)
+                        }
+                    }
+                    .buttonStyle(CompactButtonStyle(prominent: food == type))
+                    .tint(.blue)
+                    .accessibilityLabel("Absorption \(time)")
+                    .accessibilityAddTraits(food == type ? .isSelected : [])
+                }
+            }
+        }
     }
 
     /// The phone's Quick-Pick meals, limited to what the phone's Meal settings allow.
@@ -132,6 +160,10 @@ struct MealEntryView: View {
         if fat > 0 { lines.append("Fat \(Int(fat)) g") }
         if protein > 0 { lines.append("Protein \(Int(protein)) g") }
         if bolus > 0 { lines.append("Bolus \(WatchFormat.insulin(bolus)) U") }
+        let absorptionHours = remote.lollipopMinutes.map { food.absorptionHours(lollipopMinutes: $0) }
+        if let absorptionHours {
+            lines.append("\(food.rawValue) Absorption \(WatchFoodType.text(hours: absorptionHours))")
+        }
         let at = Date().addingTimeInterval(offsetMinutes * 60)
         lines.append(offsetMinutes == 0 ? "Now" : at.formatted(date: .omitted, time: .shortened))
         if bolus > 0, offsetMinutes != 0 {
@@ -141,7 +173,7 @@ struct MealEntryView: View {
         return CommandRequest(
             title: "Meal",
             lines: lines,
-            action: .meal(carbs: carbs, fat: fat, protein: protein, bolus: bolus, consumedAt: at),
+            action: .meal(carbs: carbs, fat: fat, protein: protein, bolus: bolus, consumedAt: at, absorptionHours: absorptionHours),
             deliversInsulin: bolus > 0
         )
     }

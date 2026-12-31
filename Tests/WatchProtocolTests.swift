@@ -70,6 +70,7 @@ struct WatchProtocolTests {
         let actions: [WatchCommand.Action] = [
             .bolus(units: 1.25),
             .meal(carbs: 30, fat: 10, protein: 5, bolus: 2, consumedAt: t0),
+            .meal(carbs: 30, fat: 0, protein: 0, bolus: 0, consumedAt: t0, absorptionHours: 5),
             .startOverride(presetID: "Exercise"),
             .cancelOverride,
             .startTempTarget(presetID: UUID().uuidString),
@@ -83,6 +84,13 @@ struct WatchProtocolTests {
             let decoded = try JSONDecoder().decode(WatchCommand.self, from: JSONEncoder().encode(command))
             #expect(decoded == command)
         }
+    }
+
+    @Test("A meal from a watch app without absorption times still decodes, as Loop's default")
+    func mealWithoutAbsorption() throws {
+        let old = Data(#"{"meal":{"carbs":30,"fat":0,"protein":0,"bolus":0,"consumedAt":0}}"#.utf8)
+        let action = try JSONDecoder().decode(WatchCommand.Action.self, from: old)
+        #expect(action == .meal(carbs: 30, fat: 0, protein: 0, bolus: 0, consumedAt: Date(timeIntervalSinceReferenceDate: 0)))
     }
 
     @Test("Glucose and delta follow the phone's unit formatting")

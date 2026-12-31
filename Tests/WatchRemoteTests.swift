@@ -46,6 +46,33 @@ struct WatchRemoteTests {
         #expect((try? validate(.meal(carbs: 30, fat: 0, protein: 0, bolus: 0, consumedAt: now.addingTimeInterval(2 * 3600)), .loop).get()) == nil)
     }
 
+    @Test("Loop meals keep a chosen absorption time between 0.5 and 8 hours")
+    func loopMealAbsorption() {
+        func meal(_ hours: Double?) -> WatchCommand.Action {
+            .meal(carbs: 30, fat: 0, protein: 0, bolus: 0, consumedAt: now, absorptionHours: hours)
+        }
+        for hours in [nil, 0.5, 3, 5, 8] as [Double?] {
+            #expect(validate(meal(hours), .loop) == .success(meal(hours)))
+        }
+        for hours in [0, 0.4, 8.5, -1, .nan] as [Double] {
+            #expect((try? validate(meal(hours), .loop).get()) == nil)
+        }
+    }
+
+    @Test("Food buttons use the phone's times, and all of them are accepted")
+    func foodTypes() {
+        #expect(WatchFoodType.lollipop.absorptionHours(lollipopMinutes: 30) == 0.5)
+        #expect(WatchFoodType.lollipop.absorptionHours(lollipopMinutes: 120) == 2)
+        #expect(WatchFoodType.taco.absorptionHours(lollipopMinutes: 30) == WatchCommandValidator.loopAbsorptionHours)
+        #expect(WatchFoodType.pizza.absorptionHours(lollipopMinutes: 30) == 5)
+        #expect([0.5, 1, 1.5, 5].map(WatchFoodType.text) == ["30 min", "1 h", "1.5 h", "5 h"])
+        for minutes in stride(from: 30, through: 180, by: 30) {
+            for type in WatchFoodType.allCases {
+                #expect(WatchCommandValidator.loopAbsorptionRange.contains(type.absorptionHours(lollipopMinutes: minutes)))
+            }
+        }
+    }
+
     @Test("Trio meals follow the phone's Meal settings")
     func trioMeal() {
         #expect((try? validate(.meal(carbs: 30, fat: 10, protein: 0, bolus: 0, consumedAt: now), .trio).get()) == nil)

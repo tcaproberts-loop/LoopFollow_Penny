@@ -124,13 +124,13 @@ final class WatchCommandHandler {
                 sent(success, error)
             }
 
-        case let .meal(carbs, _, _, _, consumedAt):
+        case let .meal(carbs, _, _, _, consumedAt, absorptionHours):
             guard service.validateSetup() else { return finish(false, loopSetupIncomplete) }
             guard let otp = loopOTP(finish: finish) else { return }
             let payload = LoopAPNSPayload(
                 type: .carbs,
                 carbsAmount: carbs,
-                absorptionTime: WatchCommandValidator.loopAbsorptionHours,
+                absorptionTime: absorptionHours ?? WatchCommandValidator.loopAbsorptionHours,
                 consumedDate: consumedAt.dateUsingCurrentSeconds(),
                 otp: otp
             )
@@ -196,7 +196,7 @@ final class WatchCommandHandler {
                 sent(success, error)
             }
 
-        case let .meal(carbs, fat, protein, bolus, consumedAt):
+        case let .meal(carbs, fat, protein, bolus, consumedAt, _):
             manager.sendMealPushNotification(
                 carbs: HKQuantity(unit: .gram(), doubleValue: carbs),
                 protein: HKQuantity(unit: .gram(), doubleValue: protein),

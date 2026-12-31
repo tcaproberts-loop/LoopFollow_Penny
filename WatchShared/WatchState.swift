@@ -181,6 +181,9 @@ struct WatchRemoteConfig: Codable, Equatable {
     /// The phone's Quick-Pick suggestions for this time of day.
     let quickPickBoluses: [Double]
     let quickPickMeals: [WatchMealPick]
+    /// Loop only: the phone's 🍭 Absorption Time. Nil from a phone app that can't send a chosen
+    /// absorption time; the watch then offers no choice.
+    var lollipopMinutes: Int? = nil
 }
 
 struct WatchMealPick: Codable, Equatable {

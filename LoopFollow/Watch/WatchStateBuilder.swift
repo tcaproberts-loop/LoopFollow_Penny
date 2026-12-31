@@ -166,7 +166,8 @@ enum WatchStateBuilder {
                 carbStep: 1,
                 maxCarbs: maxCarbs,
                 includeFatProtein: mealWithFatProtein
-            ).map { WatchMealPick(carbs: $0.carbs, fat: $0.fat, protein: $0.protein, bolus: $0.bolus) }
+            ).map { WatchMealPick(carbs: $0.carbs, fat: $0.fat, protein: $0.protein, bolus: $0.bolus) },
+            lollipopMinutes: kind == .loop ? Storage.shared.loopLollipopAbsorptionMinutes.value : nil
         )
     }
 

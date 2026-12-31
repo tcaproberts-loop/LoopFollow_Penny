@@ -13,7 +13,8 @@ struct WatchCommand: Codable, Equatable {
     enum Action: Codable, Hashable {
         case bolus(units: Double)
         /// Loop sends carbs only; Trio may add fat, protein and a bolus in the same command.
-        case meal(carbs: Double, fat: Double, protein: Double, bolus: Double, consumedAt: Date)
+        /// `absorptionHours` is for Loop; nil means Loop's default.
+        case meal(carbs: Double, fat: Double, protein: Double, bolus: Double, consumedAt: Date, absorptionHours: Double? = nil)
         case startOverride(presetID: String)
         case cancelOverride
         case startTempTarget(presetID: String)
@@ -53,9 +54,31 @@ extension WatchCommand.Action {
     var deliversInsulin: Bool {
         switch self {
         case .bolus: true
-        case let .meal(_, _, _, bolus, _): bolus > 0
+        case let .meal(_, _, _, bolus, _, _): bolus > 0
         default: false
         }
+    }
+}
+
+/// The food buttons of the phone's Loop carbs screen, with the same absorption times.
+enum WatchFoodType: String, CaseIterable {
+    case lollipop = "🍭"
+    case taco = "🌮"
+    case pizza = "🍕"
+
+    /// `lollipopMinutes` is the phone's 🍭 Absorption Time setting.
+    func absorptionHours(lollipopMinutes: Int) -> Double {
+        switch self {
+        case .lollipop: Double(lollipopMinutes) / 60
+        case .taco: 3
+        case .pizza: 5
+        }
+    }
+
+    /// "30 min", "3 h", "1.5 h"
+    static func text(hours: Double) -> String {
+        if hours < 1 { return "\(Int((hours * 60).rounded())) min" }
+        return hours == hours.rounded() ? "\(Int(hours)) h" : String(format: "%.1f h", hours)
     }
 }
 

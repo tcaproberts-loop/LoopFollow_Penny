@@ -53,7 +53,7 @@ enum DirectCommandSender {
         case let .bolus(units):
             payload.bolusAmount = Decimal(units)
             payload.commandID = UUID().uuidString
-        case let .meal(carbs, fat, protein, bolus, consumedAt):
+        case let .meal(carbs, fat, protein, bolus, consumedAt, _):
             payload.commandType = .meal
             payload.commandID = UUID().uuidString
             payload.carbs = carbs > 0 ? Int(carbs) : nil
@@ -102,12 +102,12 @@ enum DirectCommandSender {
             guard let otp = loopOTP(remote) else { return (false, otpUnavailable) }
             payload = LoopAPNSCommands.bolusCommandPayload(LoopAPNSPayload(type: .bolus, bolusAmount: units, otp: otp))
             usedOTP = otp
-        case let .meal(carbs, _, _, _, consumedAt):
+        case let .meal(carbs, _, _, _, consumedAt, absorptionHours):
             guard let otp = loopOTP(remote) else { return (false, otpUnavailable) }
             payload = LoopAPNSCommands.carbsCommandPayload(LoopAPNSPayload(
                 type: .carbs,
                 carbsAmount: carbs,
-                absorptionTime: WatchCommandValidator.loopAbsorptionHours,
+                absorptionTime: absorptionHours ?? WatchCommandValidator.loopAbsorptionHours,
                 consumedDate: consumedAt.dateUsingCurrentSeconds(),
                 otp: otp
             ))

@@ -22,6 +22,8 @@ enum WatchCommandValidator {
     static let loopMaxFutureHours: Double = 1
     /// Loop's default absorption time for a remote carb entry, in hours.
     static let loopAbsorptionHours = 3.0
+    /// Same limits as the phone's Loop carbs screen.
+    static let loopAbsorptionRange = 0.5 ... 8.0
 
     /// Returns the action to send (Trio boluses rounded down to the increment) or the reason it is refused.
     static func validate(
@@ -42,7 +44,7 @@ enum WatchCommandValidator {
             guard stepped <= limits.maxBolus else { return .failure(ValidationError(exceedsMaxBolus(stepped, limits))) }
             return .success(.bolus(units: stepped))
 
-        case let (.loop, .meal(carbs, fat, protein, bolus, consumedAt)):
+        case let (.loop, .meal(carbs, fat, protein, bolus, consumedAt, absorptionHours)):
             guard fat == 0, protein == 0, bolus == 0 else { return .failure(ValidationError("Loop accepts carbs only from the watch.")) }
             guard carbs > 0 else { return .failure(ValidationError("Enter an amount above zero.")) }
             guard carbs <= limits.maxCarbs else { return .failure(ValidationError(exceeds("Carbs", carbs, limits.maxCarbs))) }
@@ -52,9 +54,12 @@ enum WatchCommandValidator {
             guard consumedAt <= now.addingTimeInterval(loopMaxFutureHours * 3600) else {
                 return .failure(ValidationError("Time must be within the next \(Int(loopMaxFutureHours)) hour."))
             }
+            guard loopAbsorptionRange.contains(absorptionHours ?? loopAbsorptionHours) else {
+                return .failure(ValidationError("Absorption time must be between 0.5 and 8 hours."))
+            }
             return .success(action)
 
-        case let (.trio, .meal(carbs, fat, protein, bolus, consumedAt)):
+        case let (.trio, .meal(carbs, fat, protein, bolus, consumedAt, _)):
             guard limits.mealWithFatProtein || (fat == 0 && protein == 0) else {
                 return .failure(ValidationError("Meal with Fat/Protein is turned off in LoopFollow's Remote settings."))
             }
